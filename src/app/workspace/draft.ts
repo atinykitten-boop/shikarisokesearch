@@ -10,8 +10,8 @@ export function reduceDraft(d:Draft,a:Action):Draft {
   return valid(d)?{...d,approved:snapshot(d)}:d;
 }
 export function approvalIsCurrent(d:Draft):boolean {return valid(d)&&d.approved===snapshot(d);}
-export function suggestedText(raw:string):string {
+export function suggestedText(raw:string, property = "sample duplex"):string {
   const n=Number(raw);
   if(!Number.isFinite(n)||n<=0)return "";
-  return "Practice only. Would you be open to discussing "+n.toLocaleString("en-US",{style:"currency",currency:"USD"})+" in cash for the sample duplex, subject to further review?";
+  return "Practice only. Would you be open to discussing "+n.toLocaleString("en-US",{style:"currency",currency:"USD"})+` in cash for the ${property}, subject to further review?`;
 }
