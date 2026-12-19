@@ -5,6 +5,7 @@ Run `npm install`, `npm run dev`, then open `/workspace` or the main-page link. 
 - Use Browse to search by county, address, or parcel, and filter property type separately from sale status.
 - Open the archived Spokane tax foreclosure record to inspect its county sources. It is not an active listing or verified direct-sale opportunity. The Cash offer tab routes to the fictional practice record.
 - On the fictional multifamily record, enter a cash amount, prepare the text, and approve the exact visible draft for practice. Editing the recipient, amount, or text clears approval even if the prior value is restored. Take over also clears approval.
+- The default property view is a seller chat with separate buyer and seller bubbles, a manual composer and review, and a separate Contracts screen. No chat replies are live.
 - Conversations and contracts are not connected to external providers. Approval is local UI state, not a server-side authorization or an actual send.
 - The approved visual direction is black, purple, and red. An optional private artwork preview flag will show a locally supplied `public/shikari-brand.webp`; the artwork is not committed here.
 
