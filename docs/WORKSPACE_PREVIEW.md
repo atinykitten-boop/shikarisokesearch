@@ -10,3 +10,4 @@ Run `npm install`, `npm run dev`, then open `/workspace` or the main-page link. 
 - The approved visual direction is black, purple, and red. An optional private artwork preview flag will show a locally supplied `public/shikari-brand.webp`; the artwork is not committed here.
 
 No live feed, write to Supabase, accounts, paid features, or production deployment are included. Before adding any real sending: enforce authentication, tenant isolation, exact recipient and approved version checks on the server, duplicate prevention, and a separate review for contracts. Do not treat this local control as enforcing a future send endpoint.
+- Switch properties from the scrollable left list without leaving the property view. On phones, open **Properties** to slide the list in from the left. Fictional chats and their unsent drafts are isolated per property until page reload; the historical listing never opens a seller composer.
