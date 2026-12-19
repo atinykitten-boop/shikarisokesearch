@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Activity, Search, MapPinned, House, FileSearch, Calculator, ShieldCheck, Menu, Plus, ChevronRight, Clock3, CircleAlert, CheckCircle2 } from "lucide-react";
 
 type Event = { id: string; agent: string; title: string; status: "complete"|"running"|"pending"|"attention"; detail: string; confidence?: string; source?: string; time: string };
@@ -26,7 +27,7 @@ export default function Home() {
    <div className="sidebarfoot"><ShieldCheck size={16}/> Human approval required for external actions</div>
   </aside>
   <section className="content"><header><button className="iconbtn mobilemenu" onClick={()=>setMobile(!mobile)}><Menu/></button><div><div className="eyebrow">ACQUISITIONS COMMAND CENTER</div><h1>{active}</h1></div><div className="header-right"><span className="pill">Washington · All counties</span><span className="avatar">S</span></div></header>
-   {active==="Overview" ? <><div className="welcome"><div><div className="eyebrow gold">AUTONOMOUS PUBLIC-RECORD RESEARCH</div><h2>Find the opportunity.<br/><em>Verify every detail.</em></h2><p>One property at a time. Every claim tied to a source, every assumption labeled, every action under your control.</p><button className="primary" onClick={()=>setActive("Find deals")}><Search size={17}/> Start property discovery</button></div><div className="welcome-art"><div className="orb">⌂</div><div className="art-label">WASHINGTON FIRST<br/><b>4 INVESTMENT STRATEGIES</b></div></div></div>
+   {active==="Overview" ? <><div className="welcome"><div><div className="eyebrow gold">AUTONOMOUS PUBLIC-RECORD RESEARCH</div><h2>Find the opportunity.<br/><em>Verify every detail.</em></h2><p>One property at a time. Every claim tied to a source, every assumption labeled, every action under your control.</p><Link className="primary" href="/workspace"><Search size={17}/> Open deal workspace</Link></div><div className="welcome-art"><div className="orb">⌂</div><div className="art-label">WASHINGTON FIRST<br/><b>4 INVESTMENT STRATEGIES</b></div></div></div>
    <div className="stats"><div className="stat"><small>Investment strategies</small><b>04</b><span>Wholesale · Rental · Flip · Creative</span></div><div className="stat"><small>Research agents</small><b>08</b><span>Designed workflow roles</span></div><div className="stat"><small>Property response format</small><b>01</b><span>Dedicated timeline per property</span></div><div className="stat"><small>External actions</small><b className="greenText">LOCKED</b><span>Requires explicit approval</span></div></div>
    <div className="sectionhead"><div><div className="eyebrow">PROPERTY INTELLIGENCE</div><h3>Recent investigations</h3></div><button className="textbtn" onClick={()=>setActive("Property responses")}>View all <ChevronRight size={16}/></button></div>
    <PropertyCard p={property} onClick={()=>setActive("Property responses")}/>
