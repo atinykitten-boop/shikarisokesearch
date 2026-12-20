@@ -3,6 +3,7 @@ import { privateOwner } from "@/lib/supabase/private-owner";
 import { canDraft } from "../workspace/records";
 import { initialDraft, type Draft } from "../workspace/draft";
 import Workspace from "../workspace/workspace";
+import { researchedProperties } from "./researched-properties";
 import { signOut, saveDraft } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -18,5 +19,5 @@ export default async function PrivateWorkspace() {
       ...initialDraft,message:row.message,amount:row.amount,recipient:row.recipient
     };
   }
-  return <Workspace initialDrafts={initialDrafts} saveDraft={saveDraft} signOut={signOut} loadFailed={Boolean(error)} />;
+  return <Workspace extraProperties={researchedProperties} initialDrafts={initialDrafts} saveDraft={saveDraft} signOut={signOut} loadFailed={Boolean(error)} />;
 }

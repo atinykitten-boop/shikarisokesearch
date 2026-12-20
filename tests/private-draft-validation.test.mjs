@@ -14,3 +14,7 @@ test("only the supported fictional chats allow draft saving",()=>{
   assert.equal(canDraft("PRACTICE"),true);assert.equal(canDraft("PRACTICE-7"),true);
   for(const key of ["25134.3206","PRACTICE-8","unlisted","","__proto__"]) assert.equal(canDraft(key),false);
 });
+
+test("the sourced Spokane sheriff sale is never a drafting target",()=>{
+  assert.equal(canDraft("36313.2712"),false);
+});
