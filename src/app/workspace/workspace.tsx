@@ -5,7 +5,7 @@ import { initialDraft, reduceDraft, approvalIsCurrent, suggestedText } from "./d
 import type { Draft } from "./draft";
 import styles from "./workspace.module.css";
 
-import { records, canDraft, type Property } from "./records";
+import { records, canDraft, eventHistory, eventStatus, type Property } from "./records";
 import type { SaveDraftAction } from "./saved-draft";
 const tabs = ["Conversation","Why call","Next steps","Buyer outreach","Research","Cash offer","Contracts"] as const;
 type Section = typeof tabs[number];
@@ -18,6 +18,7 @@ export default function Workspace({ extraProperties = emptyProperties, standalon
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("");
   const [sale, setSale] = useState("");
+  const [verification, setVerification] = useState("");
   const [menu, setMenu] = useState(false);
   const [selected, setSelected] = useState<string|null>(null);
   const [tab, setTab] = useState<Section>("Conversation");
@@ -28,7 +29,7 @@ export default function Workspace({ extraProperties = emptyProperties, standalon
   const [review, setReview] = useState<string|null>(null);
   const allRecords = [...extraProperties, ...records];
   const property = allRecords.find(r => r.id === selected);
-  const list = allRecords.filter(r => (!kind || r.type === kind) && (!sale || r.status === sale) && [r.address,r.id,r.county].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
+  const list = allRecords.filter(r => (!kind || r.type === kind) && (!sale || r.status === sale) && (!verification || (r.mode==="auction" && eventStatus(r.id,r.notice?.observations)===verification)) && [r.address,r.parcel,r.id,r.county].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
   const draft = (selected && drafts[selected]) || initialDraft;
   const update = (action: Parameters<typeof reduceDraft>[1]) => {
     if (selected && canDraft(selected) && property?.mode==="practice") setDrafts(prev=>({...prev,[selected]:reduceDraft(prev[selected] || initialDraft,action)}));
@@ -49,30 +50,30 @@ export default function Workspace({ extraProperties = emptyProperties, standalon
     {activeSave && (activeSave.kind!=="ok" || activeSave.snapshot===signature) && <span role="status">{activeSave.text}</span>}
   </>;
   const open = (id:string, section:Section="Conversation") => {setSelected(id);setReview(null);setTab(allRecords.find(r=>r.id===id)?.mode==="auction"?"Research":section);setMenu(false);};
-  const railItems = allRecords.filter(r=>[r.address,r.county,r.type,r.status,r.id].join(" ").toLowerCase().includes(railSearch.trim().toLowerCase()));
+  const railItems = allRecords.filter(r=>[r.address,r.county,r.type,r.status,r.parcel,r.id].join(" ").toLowerCase().includes(railSearch.trim().toLowerCase()));
   const propertyList = ()=><>
     <label className={styles.railSearch}>Find a property<input placeholder="Address, county or type" value={railSearch} onChange={e=>setRailSearch(e.target.value)}/></label>
     <div className={styles.railScroll} aria-label="Scrollable property list">{railItems.length?railItems.map(r=><button className={styles.railRow} key={r.id} aria-current={r.id===selected?"true":undefined} onClick={()=>{open(r.id);drawer.current?.close();}}>
-      <span className={styles.railIcon} aria-hidden="true">{r.archive?"◈":"⌂"}</span><span><strong>{r.address}</strong><small>{r.county} County · {r.mode==="auction"?"Sheriff sale":r.archive?"Historical":"Demo"}</small></span>
+      <span className={styles.railIcon} aria-hidden="true">{r.archive?"◈":"⌂"}</span><span><strong>{r.address}</strong><small>{r.county} County · {r.mode==="auction"?`${r.status} · ${eventStatus(r.id,r.notice?.observations)}`:r.archive?"Historical":"Demo"}</small></span>
     </button>):<p className={styles.threadNote}>No matching preview properties.</p>}</div>
   </>;
   return <main className={styles.app}>
     <header className={styles.header}><button aria-label="Open navigation" aria-expanded={menu} onClick={() => setMenu(!menu)} className={styles.hamb}>☰</button><div className={styles.brand}><span className={process.env.NEXT_PUBLIC_SHIKARI_BRAND_PREVIEW === "1" ? styles.brandMark : styles.mark} aria-hidden="true">{process.env.NEXT_PUBLIC_SHIKARI_BRAND_PREVIEW === "1" ? "" : "S"}</span> Shikarisøkesearch</div>{signOut ? <form action={signOut} className={styles.privateHeader}><button className={styles.back}>Sign out</button></form> : standalone ? <span className={styles.previewLabel}>Private phone preview</span> : <Link href="/">Starter home</Link>}</header>
     {menu && <nav aria-label="Workspace navigation" className={styles.nav}>
       <b>Browse deals</b>
-      <button onClick={()=>{setSelected(null);setKind("");setSale("");setQ("");setMenu(false);}}>All sample records</button>
-      <button onClick={()=>{setSelected(null);setKind("Multifamily");setSale("");setQ("");setMenu(false);}}>Multifamily</button>
-      <button onClick={()=>{setSelected(null);setKind("");setSale("Tax foreclosure");setQ("");setMenu(false);}}>Tax foreclosure</button>
-      <button onClick={()=>{setSelected(null);setKind("");setSale("Sheriff sale");setQ("");setMenu(false);}}>Sheriff sales</button>
+      <button onClick={()=>{setSelected(null);setKind("");setSale("");setVerification("");setQ("");setMenu(false);}}>All property records</button>
+      <button onClick={()=>{setSelected(null);setKind("Multifamily");setSale("");setVerification("");setQ("");setMenu(false);}}>Multifamily</button>
+      <button onClick={()=>{setSelected(null);setKind("");setSale("Tax foreclosure");setVerification("");setQ("");setMenu(false);}}>Tax foreclosure</button>
+      <button onClick={()=>{setSelected(null);setKind("");setSale("Sheriff sale");setVerification("");setQ("");setMenu(false);}}>Sheriff sales</button>
       <button onClick={()=>open("PRACTICE","Conversation")}>Practice conversation</button>
     </nav>}
     <div className={styles.wrap}>
       {loadFailed && <p role="alert" className={styles.bar}>Saved drafts couldn’t load. Reload before saving to avoid replacing an existing draft.</p>}
       {!property ? <>
         <section className={styles.hero}>{process.env.NEXT_PUBLIC_SHIKARI_BRAND_PREVIEW === "1" && <div role="img" aria-label="Shikarisøkesearch neon skyline artwork" className={styles.brandArt}/>}<p className={styles.kicker}>{signOut||standalone?"WASHINGTON / PRIVATE WORKSPACE":"WASHINGTON / WORKSPACE PREVIEW"}</p><h1>Browse deals</h1><p>Open a sourced property or try the fictional seller conversations. No live feed or messaging is connected.</p>{!signOut && !standalone && <Link href="/private-workspace">Private workspace sign-in →</Link>}</section>
-        <div className={styles.filters}><label>Search properties<input value={q} onChange={e=>setQ(e.target.value)} placeholder="Address, county or parcel"/></label><label>Property type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option><option>Land</option><option>Multifamily</option><option>Single family</option></select></label><label>Sale status<select value={sale} onChange={e=>setSale(e.target.value)}><option value="">All statuses</option><option>Tax foreclosure</option><option>Sheriff sale</option><option>Probate</option><option>Direct sale practice</option></select></label></div>
+        <div className={styles.filters}><label>Search properties<input value={q} onChange={e=>setQ(e.target.value)} placeholder="Address, county or parcel"/></label><label>Property type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option><option>Land</option><option>Multifamily</option><option>Single family</option><option>Real property · subtype unverified</option></select></label><label>Sale status<select value={sale} onChange={e=>setSale(e.target.value)}><option value="">All statuses</option><option>Tax foreclosure</option><option>Sheriff sale</option><option>Probate</option><option>Direct sale practice</option></select></label><label>Research status<select value={verification} onChange={e=>setVerification(e.target.value)}><option value="">All records</option><option>Listed</option><option>Preview</option><option>Withdrawn</option><option value="Unable to verify">Needs verification</option></select></label></div>
         <p className={styles.count}>{list.length} {list.length===1?"record":"records"} in this preview</p>
-        <div className={styles.grid}>{list.map(r=><button key={r.id} className={styles.card} onClick={()=>open(r.id)}><span className={r.archive?styles.red:styles.pill}>{r.mode==="auction"?"Sheriff sale · research only":r.archive?"Historical source":"Fictional demo"}</span><strong>{r.address}</strong><span>{r.county} County · {r.type}</span><span>{r.notice?r.notice.date:r.status}</span><span className={styles.link}>Open property</span></button>)}</div>
+        <div className={styles.grid}>{list.map(r=><button key={r.id} className={styles.card} onClick={()=>open(r.id)}><span className={r.archive?styles.red:styles.pill}>{r.mode==="auction"?`${r.status} · research only`:r.archive?"Historical source":"Fictional demo"}</span><strong>{r.address}</strong><span>{r.county} County · {r.type}</span><span>{r.notice?r.notice.date:r.status}</span>{r.notice && <><span>{eventStatus(r.id,r.notice.observations)} • {r.notice.openingBid}</span></>}<span className={styles.link}>Open property</span></button>)}</div>
         {list.length===0 && <p className={styles.panel}>No preview records match. This isn’t a search of live listings.</p>}
       </> : <>
       <div className={styles.dealLayout}>
@@ -86,22 +87,28 @@ export default function Workspace({ extraProperties = emptyProperties, standalon
           <button className={styles.railBrowse} onClick={()=>{drawer.current?.close();setSelected(null);}}>Browse all properties</button>
         </dialog>
         <div className={styles.dealContent}>
-        <div className={styles.dealTop}><button className={`${styles.back} ${styles.railToggle}`} onClick={()=>drawer.current?.showModal()} aria-haspopup="dialog">☰ Properties</button><div><strong>{property.address}</strong><small>{property.county} County · {property.mode==="auction"?"Sheriff sale · research only":property.archive?"Historical record":"Fictional demo"}</small></div>{property.mode!=="auction" && <button className={styles.back} aria-pressed={tab==="Contracts"} onClick={()=>setTab("Contracts")}>Contracts</button>}</div>
+        <div className={styles.dealTop}><button className={`${styles.back} ${styles.railToggle}`} onClick={()=>drawer.current?.showModal()} aria-haspopup="dialog">☰ Properties</button><div><strong>{property.address}</strong><small>{property.county} County · {property.mode==="auction"?`${property.status} · research only`:property.archive?"Historical record":"Fictional demo"}</small></div>{property.mode==="practice" && <button className={styles.back} aria-pressed={tab==="Contracts"} onClick={()=>setTab("Contracts")}>Contracts</button>}</div>
         <div className={styles.dealFrame}>
           {property.mode==="auction" && property.notice ? <section className={`${styles.panel} ${styles.auctionCard}`} aria-label="Auction research">
             <span className={styles.red}>Research only</span>
-            <h2>Spokane County sheriff sale</h2>
-            <p>The county lists a sale, not a direct seller lead. This card has no chat, offer, contract, or bidding actions.</p>
+            <h2>{property.county} County · {property.status}</h2>
+            <p>This auction record is not a direct seller lead. There are no chat, offer, contract, or bidding actions.</p><strong>{eventStatus(property.id,property.notice.observations)}</strong>
             <dl>
-              <div><dt>Scheduled sale</dt><dd>{property.notice.date}</dd></div>
-              <div><dt>Opening bid</dt><dd>{property.notice.openingBid}</dd></div>
-              <div><dt>Court case</dt><dd>{property.notice.caseNumber}</dd></div>
-              <div><dt>Parcel</dt><dd>{property.id}</dd></div>
-              <div><dt>Redemption deadline stated in notice</dt><dd>{property.notice.redemption}</dd></div>
+              <div><dt>Sale date / close</dt><dd>{property.notice.date}</dd></div>
+              <div><dt>Published minimum / opening bid</dt><dd>{property.notice.openingBid}</dd></div>
+              <div><dt>{property.status==="Sheriff sale"?"Court case":"Sale event"}</dt><dd>{property.notice.caseNumber}</dd></div>
+              <div><dt>Parcel</dt><dd>{property.parcel ?? property.id}</dd></div>
+              <div><dt>Redemption</dt><dd>{property.notice.redemption}</dd></div>
               <div><dt>Occupancy, title and market value</dt><dd>Not verified</dd></div>
             </dl>
             <p className={styles.sourceCheck}>Checked {property.notice.checked}. This is a snapshot, not a live feed. Recheck the county list before relying on dates or terms.</p>
-            <div className={styles.auctionLinks}><a href={property.notice.officialList} target="_blank" rel="noreferrer">County sheriff sale list</a><a href={property.notice.officialNotice} target="_blank" rel="noreferrer">Official sale notice</a></div>
+            <div className={styles.auctionLinks}><a href={property.notice.officialList} target="_blank" rel="noreferrer">County sale list</a><a href={property.notice.officialNotice} target="_blank" rel="noreferrer">Source sale detail</a>{property.notice.additionalSources?.map(s=><a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}</div>
+            {property.notice.warnings?.length ? <><h3>Risks & verification</h3><ul>{property.notice.warnings.map(w=><li key={w}>{w}</li>)}</ul></> : null}
+            <h3>What changed</h3>
+            <p>Research history is recorded per sale event. An older sale for the same parcel cannot determine the latest event status. A failed source check never means a sale is withdrawn.</p>
+            <dl>{eventHistory(property.notice.observations).map(o=><div key={o.eventId+o.checked}><dt>{o.checked} · {o.eventId===property.id?"This event":"Earlier event"}</dt><dd><strong>{o.status}</strong> — {o.detail}<br/><a href={o.source} target="_blank" rel="noreferrer">Source observation</a></dd></div>)}</dl>
+            <h3>Investment strategy screening</h3>
+            <dl><div><dt>Wholesaling</dt><dd>Not a verified assignable seller contract.</dd></div><div><dt>Rentals</dt><dd>Verify lawful possession, occupancy, rents, and operating expenses.</dd></div><div><dt>Flips</dt><dd>Verify condition, cleanup risks, title, access and comparable sales before estimating repairs or resale.</dd></div><div><dt>Creative financing</dt><dd>Verify official payment terms and financing availability; no seller financing is established.</dd></div></dl>
             <button className={styles.secondary} onClick={()=>open("PRACTICE")}>Open sample duplex chat</button>
           </section> : <>
           <div className={styles.banner}>

@@ -1,5 +1,13 @@
-export type AuctionNotice = {caseNumber:string; date:string; checked:string; officialList:string; officialNotice:string; openingBid:string; redemption:string};
-export type Property = {id:string; address:string; county:string; type:string; status:string; archive:boolean; mode:"practice"|"historical"|"auction"; notice?: AuctionNotice; timeline?:string; reply?:string};
+export type EventObservation = { eventId:string; checked:string; status:"Listed"|"Preview"|"Withdrawn"|"Unable to verify"; source:string; detail:string };
+export type AuctionNotice = {caseNumber:string; date:string; checked:string; officialList:string; officialNotice:string; openingBid:string; redemption:string; observations?:EventObservation[]; warnings?:string[]; additionalSources?: {label:string; url:string}[] };
+export function eventStatus(eventId:string, observations:EventObservation[] = []): string {
+  const latest = observations.filter(row=>row.eventId===eventId).sort((a,b)=>b.checked.localeCompare(a.checked))[0];
+  return latest?.status ?? "Not verified";
+}
+export function eventHistory(observations:EventObservation[] = []): EventObservation[] {
+  return [...observations].sort((a,b)=>b.checked.localeCompare(a.checked));
+}
+export type Property = {id:string; address:string; county:string; type:string; status:string; archive:boolean; mode:"practice"|"historical"|"auction"; parcel?:string; notice?: AuctionNotice; timeline?:string; reply?:string};
 export const records: Property[] = [
   { id:"PRACTICE", address:"Sample duplex", county:"Thurston", type:"Multifamily", status:"Direct sale practice", archive:false, mode:"practice", timeline:"Flexible", reply:"Yes, I’m open to a cash offer. My timeline is flexible." },
   { id:"PRACTICE-2", address:"Sample bungalow", county:"Mason", type:"Single family", status:"Direct sale practice", archive:false, mode:"practice", timeline:"Next month", reply:"I’d consider selling next month. What closing date did you have in mind?" },
