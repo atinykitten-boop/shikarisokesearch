@@ -13,8 +13,8 @@ const countySource = "https://cp.spokanecounty.org/treasurer/foreclosures/";
 const assessorSource = "https://cp.spokanecounty.org/SCOUT/Map/?PID=25134.3206";
 
 const emptyProperties: Property[] = [];
-type WorkspaceProps = { extraProperties?: Property[]; standalone?: boolean; initialDrafts?: Record<string,Draft>; saveDraft?: SaveDraftAction; signOut?: () => Promise<void>; loadFailed?: boolean };
-export default function Workspace({ extraProperties = emptyProperties, standalone, initialDrafts = {}, saveDraft, signOut, loadFailed }: WorkspaceProps) {
+type WorkspaceProps = { extraProperties?: Property[]; standalone?: boolean; initialDrafts?: Record<string,Draft>; saveDraft?: SaveDraftAction; signOut?: () => Promise<void>; loadFailed?: boolean; researchNotice?: string; researchError?: boolean };
+export default function Workspace({ extraProperties = emptyProperties, standalone, initialDrafts = {}, saveDraft, signOut, loadFailed, researchNotice, researchError }: WorkspaceProps) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("");
   const [sale, setSale] = useState("");
@@ -70,6 +70,7 @@ export default function Workspace({ extraProperties = emptyProperties, standalon
     <div className={styles.wrap}>
       {loadFailed && <p role="alert" className={styles.bar}>Saved drafts couldn’t load. Reload before saving to avoid replacing an existing draft.</p>}
       {!property ? <>
+        {researchNotice && <div className={researchError?styles.bar:styles.panel} role={researchError?"alert":"status"}><p>{researchNotice}</p><button className={styles.secondary} onClick={()=>window.location.reload()}>Refresh stored research</button><small>Refresh reloads the workspace; save any practice drafts first.</small></div>}
         <section className={styles.hero}>{process.env.NEXT_PUBLIC_SHIKARI_BRAND_PREVIEW === "1" && <div role="img" aria-label="Shikarisøkesearch neon skyline artwork" className={styles.brandArt}/>}<p className={styles.kicker}>{signOut||standalone?"WASHINGTON / PRIVATE WORKSPACE":"WASHINGTON / WORKSPACE PREVIEW"}</p><h1>Browse deals</h1><p>Open a sourced property or try the fictional seller conversations. No live feed or messaging is connected.</p>{!signOut && !standalone && <Link href="/private-workspace">Private workspace sign-in →</Link>}</section>
         <div className={styles.filters}><label>Search properties<input value={q} onChange={e=>setQ(e.target.value)} placeholder="Address, county or parcel"/></label><label>Property type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option><option>Land</option><option>Multifamily</option><option>Single family</option><option>Real property · subtype unverified</option></select></label><label>Sale status<select value={sale} onChange={e=>setSale(e.target.value)}><option value="">All statuses</option><option>Tax foreclosure</option><option>Sheriff sale</option><option>Probate</option><option>Direct sale practice</option></select></label><label>Research status<select value={verification} onChange={e=>setVerification(e.target.value)}><option value="">All records</option><option>Listed</option><option>Preview</option><option>Withdrawn</option><option value="Unable to verify">Needs verification</option></select></label></div>
         <p className={styles.count}>{list.length} {list.length===1?"record":"records"} in this preview</p>
