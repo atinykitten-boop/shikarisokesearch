@@ -25,3 +25,19 @@ test("tentative bid is based only on explicit source number; duplicates and stal
  r=prepareSpokaneRefresh([w],{...review,rows:[rows[0],rows[0]]});assert.equal(r[0].payload.notice.observations[0].status,"Unable to verify");
 });
 test("untrusted source URL or data is refused",()=>{assert.throws(()=>prepareSpokaneRefresh([w],{...review,source:"https://example.com"}));assert.throws(()=>prepareSpokaneRefresh([w],{...review,rows:[{...rows[0],openingBidCents:-1}]}));});
+
+test("successful recheck clears only the transient warning and keeps earlier evidence",()=>{
+ const warning="Current sale status requires a new source check.";
+ const risk="Existing liens require separate review.";
+ const p={...w,notice:{...w.notice,warnings:[risk]}};
+ const failed=prepareSpokaneRefresh([p],{...review,accessible:false})[0].payload;
+ assert.deepEqual(failed.notice.warnings,[risk,warning]);
+ assert.equal(failed.notice.observations[0].status,"Unable to verify");
+ const restored=prepareSpokaneRefresh([failed],{...review,checkedAt:"2026-12-23T02:00:00Z"})[0].payload;
+ assert.deepEqual(restored.notice.warnings,[risk]);
+ assert.equal(restored.notice.observations[0].status,"Listed");
+ assert.equal(restored.notice.observations[1].status,"Unable to verify");
+ assert.equal(restored.notice.openingBid,"Not posted on the county list");
+ const failedAgain=prepareSpokaneRefresh([restored],{...review,checkedAt:"2026-12-23T03:00:00Z",accessible:false})[0].payload;
+ assert.deepEqual(failedAgain.notice.warnings,[risk,warning]);
+});

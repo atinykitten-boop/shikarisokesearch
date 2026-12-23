@@ -35,7 +35,11 @@ export function prepareSpokaneRefresh(records:Property[], review:Review):Researc
   const observation:EventObservation={eventId:p.id,checked:review.checkedAt,status,source:review.source,detail};
   // Keep old source evidence in the database; the latest payload retains a bounded history for the phone UI.
   const observations=[observation,...previous].slice(0,150);
-  const warnings=[...new Set([...(n.warnings??[]),...(status==="Unable to verify"?["Current sale status requires a new source check."]:[])])];
+  // The recheck warning is transient, not a permanent property risk.
+  // Source failure stays in observations and the append-only snapshots.
+  const recheckWarning="Current sale status requires a new source check.";
+  const durableWarnings=(n.warnings??[]).filter(w=>w!==recheckWarning);
+  const warnings=[...new Set([...durableWarnings,...(status==="Unable to verify"?[recheckWarning]:[])])];
   const payload:Property={...p,archive:status==="Withdrawn"||row?.status==="sold",notice:{...n,checked:review.checkedAt,openingBid,observations,warnings}};
   return [{event_key:p.id,county_key:"spokane",parcel_key:p.parcel,as_of:review.checkedAt,payload}];
  });
